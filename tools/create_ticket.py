@@ -9,10 +9,10 @@ async def create_ticket(
     employee_id: str,
     subject: str,
     description: str,
-    priority: str
+    priority: str = "normal"
 ) -> list[TextContent]:
     """
-    Create a new Zendesk ticket.
+    Create a new Zendesk ticket; employee_id is the requester email.
     """
     result = ticket_manager.create_ticket(employee_id, subject, description, priority)
 

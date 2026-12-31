@@ -1,119 +1,60 @@
-# Zendesk MCP Server
+# Zendesk Ticket Management MCP Server
 
-A comprehensive MCP server for managing Zendesk tickets with multiple tools and operations.
+A Python/FastMCP integration prototype for exposing Zendesk support-ticket operations to MCP-compatible AI agents. Shared validators and a ticket manager separate API request construction from tool response formatting.
 
-## 🚀 Quick Start
+## Implemented MCP tools
 
-### 1. Install Dependencies
+| Tool | Purpose |
+|---|---|
+| `create_ticket(employee_id, subject, description, priority="normal")` | Create a ticket; the employee_id argument is the requester's email |
+| `update_ticket(ticket_id, status, comment="")` | Update ticket status and optionally add a comment |
+| `get_ticket()` | Retrieve tickets through pagination; display up to 100 in the tool response |
+
+Other operations exist in the manager but are not currently exposed or verified as MCP tools.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[MCP client] --> B[FastMCP server]
+    B --> C[Tool handlers]
+    C --> D[Ticket manager]
+    D --> E[Input validation]
+    D --> F[Zendesk HTTP client]
+    F --> G[Zendesk API]
+```
+
+## Setup
+
+Python 3.12 recommended.
+
 ```bash
-pip install -r requirements.txt
+git clone https://github.com/AdvayParab/Zendesk_MCP_Server.git
+cd Zendesk_MCP_Server
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
 ```
 
-### 2. Configure Environment
-Create a `.env` file with your Zendesk credentials:
+On Windows PowerShell, use `.\.venv\Scripts\Activate.ps1` and `Copy-Item .env.example .env`.
+
+For a live connection, fill in your authorized Zendesk sandbox subdomain, account email and API token in the local .env file. Never commit this file. Start the server using:
+
 ```bash
-ZENDESK_SUBDOMAIN=your-company-name
-ZENDESK_EMAIL=your-email@company.com
-ZENDESK_API_TOKEN=your-api-token
+python server.py
 ```
 
-### 3. Get Your Zendesk API Token
-1. Go to your **Zendesk Admin Centre**
-2. Navigate to **Apps and integrations** → **Zendesk API**
-3. Enable **token access** and generate a new API token
-4. Copy the token to your `.env` file
+Connect an MCP client or Inspector via streamable HTTP at `http://127.0.0.1:8000/mcp`.
 
-### 4. Run the Server
+## Test without credentials
+
 ```bash
-python main.py
+python -m unittest discover -s tests -v
 ```
 
-## 🧪 Testing
-Use the MCP Inspector to test your tools:
-```bash
-npx @modelcontextprotocol/inspector 
-```
+The tests invoke MCP tools via an in-process client, mock Zendesk responses, and verify request construction, validation, update and retrieval behavior. They do not send any requests to Zendesk.
 
-## 🛠️ Available Tools
+## Scope
 
-### **create_ticket**
-Create a new support ticket.
-
-**Parameters:**
-- `subject` (required): Ticket title
-- `description` (required): Detailed description  
-- `priority` (optional): `low`, `normal`, `high`, `urgent` (default: `normal`)
-
-**Example:**
-```json
-{
-  "subject": "Printer not working",
-  "description": "The office printer is showing error code E001",
-  "priority": "high"
-}
-```
-
-### **update_ticket**
-Update an existing ticket.
-
-**Parameters:**
-- `ticket_id` (required): ID of the ticket to update
-- `status` (optional): `new`, `open`, `pending`, `hold`, `solved`, `closed`
-- `priority` (optional): `low`, `normal`, `high`, `urgent`
-- `comment` (optional): Add a comment to the ticket
-
-**Example:**
-```json
-{
-  "ticket_id": 12345,
-  "status": "solved",
-  "comment": "Issue resolved by restarting the printer"
-}
-```
-
-### **delete_ticket**
-Delete a specific ticket.
-
-### **get_single_ticket**
-Retrieve details of a specific ticket.
-
-### **get_all_tickets**
-List all tickets with pagination support.
-
-### **search_tickets**
-Search tickets by various criteria.
-
-### **list_users**
-Get list of Zendesk users.
-
-### **add_comment**
-Add comments to existing tickets.
-
-## 📁 File Structure
-
-```
-zendesk-mcp-server/
-├── main.py                    # MCP server entry point
-├── config.py                  # Configuration management
-├── utils/
-│   ├── __init__.py
-│   └── client.py              # Zendesk API client
-├── tools/
-│   ├── __init__.py
-│   ├── create_ticket.py       # Create ticket tool
-│   ├── update_ticket.py       # Update ticket tool
-│   ├── delete_ticket.py       # Delete ticket tool
-│   ├── get_single_ticket.py   # Get single ticket tool
-│   ├── get_all_tickets.py     # Get all tickets tool
-│   ├── search_tickets.py      # Search tickets tool
-│   ├── list_users.py          # List users tool
-│   └── add_comment.py         # Add comment tool
-├── requirements.txt           # Dependencies
-├── .env                       # Environment variables (create this)
-└── README.md                  # This file
-```
-
-## 📋 Requirements
-- Python 3.8+
-- Valid Zendesk account with API access
-- Zendesk API token
+This is a local portfolio prototype. Use synthetic demo tickets or an authorized test account, never production ticket data. The server has no MCP client authentication and must not be exposed publicly. Live account behavior and rate limits require separate integration testing.
